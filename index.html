@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta name="theme-color" content="#1F4C45">
+<meta name="theme-color" content="#17463E">
 <title>Per Diz</title>
 <meta name="description" content="Okey taşlarını diz, per yap, tahtayı boşalt. Süre yok.">
 <meta property="og:type" content="website">
@@ -40,8 +40,11 @@
     <button type="button" class="simge" id="yardim" aria-label="Nasıl oynanır?">?</button>
   </header>
 
+  <div class="marka" id="marka" aria-hidden="true"></div>
+
   <div class="skor">
     <div class="puan" id="puan">0</div>
+    <div class="ilerleme" aria-hidden="true"><i id="ilerleme"></i></div>
     <div class="seri" id="seri" hidden></div>
     <div class="hedef"><span id="hedefAd">En iyi</span><b id="hedefSayi">0</b></div>
     <button type="button" class="simge" id="yenile" aria-label="Yeni oyun">
@@ -72,6 +75,7 @@
 </dialog>
 
 <dialog id="son" aria-labelledby="sonBaslik">
+  <div class="tabela" id="sonTabela" aria-hidden="true"></div>
   <h2 id="sonBaslik"></h2>
   <div class="sonPuan" id="sonPuan"></div>
   <p class="sonNot" id="sonNot"></p>

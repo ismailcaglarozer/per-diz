@@ -7,8 +7,9 @@
 
   var AYAR = {
     // Dağıtılan taş sırasına göre açılan aşamalar: renk sayısı ve en büyük sayı.
-    // Puana ya da tahtaya bakılmaz, böylece aynı tohum, oyuncu ne yaparsa yapsın
-    // aynı taş dizisini verir ("Meydan oku" ve "Günün oyunu" bunun üstüne kurulu).
+    // Dağıtım tahtaya bakar ama yalnız tohuma ve oyun durumuna bağlıdır: aynı tohum
+    // ve aynı hamleler aynı taşları verir. "Meydan oku" ile "Günün oyunu"nda herkes
+    // aynı elle başlar ve aynı kurallarla oynar.
     asamalar: [
       { sira: 0, renk: 4, sayi: 5 },
       { sira: 45, renk: 4, sayi: 6 },
@@ -17,7 +18,16 @@
       { sira: 240, renk: 4, sayi: 13 }
     ],
     tasPuani: 10,
-    seriTavani: 5
+    seriTavani: 5,
+    seriSabri: 2, // seri bu kadar persiz hamleye dayanır
+    // Elde per tamamlayan taş / hazırlık taşı verme olasılıkları
+    bitirenTaban: 0.45,
+    bitirenDoluluk: 0.5,
+    hazirlik: 0.6,
+    // Yardım bu hamleden sonra azalır, en alt değere iner
+    yardimBas: 40,
+    yardimSon: 220,
+    yardimEnAz: 0.2
   };
 
   /* ---- rastgelelik (mulberry32, durum tek bir uint32) ---- */
@@ -63,9 +73,123 @@
     return { r: r, s: 1 + u.tam(a.sayi) };
   }
 
+  /* ---- akıllı dağıtım ---- */
+  function ayni(a, b) { return a.r === b.r && a.s === b.s; }
+  // İki taş aynı perde buluşabilir mi
+  function uyar(a, b) {
+    if (a.s === b.s) return a.r !== b.r;
+    return a.r === b.r && Math.abs(a.s - b.s) <= 2;
+  }
+
+  function cesitler(a) {
+    var liste = [];
+    for (var r = 0; r < a.renk; r++) for (var n = 1; n <= a.sayi; n++) liste.push({ r: r, s: n });
+    return liste;
+  }
+
+  // Bu taş tek hamlede en çok ne kazandırır (0: hiçbir yerde per olmaz)
+  function bitirmeGucu(tahta, tas) {
+    var en = 0;
+    for (var h = 0; h < HUCRE; h++) {
+      if (tahta[h]) continue;
+      tahta[h] = tas;
+      var g = perBul(tahta, h);
+      tahta[h] = null;
+      if (g.length) en = Math.max(en, birlesim(g).length * g.length);
+    }
+    return en;
+  }
+
+  // İçinde tek taş ve iki boş olan 3'lük pencerelerdeki taşlar
+  function yalnizlar(tahta) {
+    var liste = [];
+    for (var i = 0; i < BOY; i++) {
+      for (var j = 0; j + 3 <= BOY; j++) {
+        [[i * BOY + j, 1], [j * BOY + i, BOY]].forEach(function (p) {
+          var dolu = [0, 1, 2].map(function (k) { return tahta[p[0] + k * p[1]]; }).filter(Boolean);
+          if (dolu.length === 1) liste.push(dolu[0]);
+        });
+      }
+    }
+    return liste;
+  }
+
+  function sec(liste, u) { return liste.length ? liste[u.tam(liste.length)] : null; }
+
+  // Güçlü olan daha sık seçilir
+  function agirlikliSec(liste, u) {
+    var toplam = 0, i;
+    for (i = 0; i < liste.length; i++) toplam += liste[i].guc * liste[i].guc;
+    if (!toplam) return null;
+    var x = u.sayi() * toplam;
+    for (i = 0; i < liste.length; i++) {
+      x -= liste[i].guc * liste[i].guc;
+      if (x < 0) return liste[i].tas;
+    }
+    return liste[liste.length - 1].tas;
+  }
+
+  // Oyunun ilk eli: tahtaya dizilince hemen silinen hazır bir per
+  function acilisEli(a, u) {
+    var i;
+    if (u.sayi() < 0.5) {
+      var r = u.tam(a.renk), bas = 1 + u.tam(a.sayi - 2);
+      return [0, 1, 2].map(function (k) { return { r: r, s: bas + k }; });
+    }
+    var n = 1 + u.tam(a.sayi), renkler = [];
+    for (i = 0; i < a.renk; i++) renkler.push(i);
+    return [0, 1, 2].map(function () { return { r: renkler.splice(u.tam(renkler.length), 1)[0], s: n }; });
+  }
+
+  function yardim(hamle) {
+    var t = (hamle - AYAR.yardimBas) / (AYAR.yardimSon - AYAR.yardimBas);
+    return 1 - (1 - AYAR.yardimEnAz) * Math.min(1, Math.max(0, t));
+  }
+
+  function akilliEl(tahta, hamle, u) {
+    var a = asama(hamle);
+    var bos = tahta.filter(function (t) { return !t; }).length;
+    if (!hamle && bos === HUCRE) return acilisEli(a, u);
+
+    var y = yardim(hamle), doluluk = 1 - bos / HUCRE;
+    var tumu = cesitler(a), el = [];
+
+    // 1. taş: tahtada hemen per tamamlar. Tahta doldukça daha sık gelir.
+    if (u.sayi() < (AYAR.bitirenTaban + AYAR.bitirenDoluluk * doluluk) * y) {
+      var bitiren = [];
+      tumu.forEach(function (t) {
+        var guc = bitirmeGucu(tahta, t);
+        if (guc) bitiren.push({ tas: t, guc: guc });
+      });
+      var b = agirlikliSec(bitiren, u);
+      if (b) el.push(b);
+    }
+
+    // 2. taş: hazırlık. Tahtadaki yalnız bir taşa ya da eldeki taşa eş olur.
+    if (u.sayi() < AYAR.hazirlik * y) {
+      var yalniz = yalnizlar(tahta);
+      var kime = sec(yalniz.length ? yalniz : el, u);
+      // tahta yeni boşaldıysa eldeki iki taş birbirine eş olsun
+      if (!kime) el.push(kime = sec(tumu, u));
+      var es = sec(tumu.filter(function (t) { return uyar(t, kime) && !ayni(t, kime); }), u);
+      if (es) el.push(es);
+    }
+
+    while (el.length < 3) el.push(tasCek(hamle + el.length, u));
+
+    // işe yarayan taş hep aynı yerde durmasın
+    for (var i = el.length - 1; i > 0; i--) {
+      var j = u.tam(i + 1), gecici = el[i];
+      el[i] = el[j];
+      el[j] = gecici;
+    }
+    return el;
+  }
+
   function elDagit(durum) {
     var u = uretec(durum.rast);
-    for (var i = 0; i < 3; i++) durum.el[i] = tasCek(durum.hamle + i, u);
+    var el = akilliEl(durum.tahta.slice(), durum.hamle, u);
+    for (var i = 0; i < 3; i++) durum.el[i] = { r: el[i].r, s: el[i].s };
     durum.rast = u.a;
   }
 
@@ -147,6 +271,7 @@
       puan: 0,
       hamle: 0,
       seri: 0,
+      kurak: 0,
       bitti: false
     };
     elDagit(durum);
@@ -160,6 +285,9 @@
     return birlesim(perBul(tahta, hucre));
   }
 
+  // Art arda her per puanı ikiye katlar: ×1, ×2, ×4, ×8, ×16
+  function carpan(seri) { return Math.pow(2, Math.min(Math.max(seri, 1), AYAR.seriTavani) - 1); }
+
   function koy(durum, elIndeks, hucre) {
     if (!gecerli(durum, elIndeks, hucre)) return null;
     var d = {
@@ -170,6 +298,7 @@
       puan: durum.puan,
       hamle: durum.hamle + 1,
       seri: durum.seri,
+      kurak: durum.kurak || 0, // eski kayıtlarda yok
       bitti: false
     };
     d.tahta[hucre] = d.el[elIndeks];
@@ -180,11 +309,13 @@
     var kazanilan = 0;
     if (patlayan.length) {
       d.seri += 1;
-      kazanilan = patlayan.length * AYAR.tasPuani * gruplar.length * Math.min(d.seri, AYAR.seriTavani);
+      d.kurak = 0;
+      kazanilan = patlayan.length * AYAR.tasPuani * gruplar.length * carpan(d.seri);
       patlayan.forEach(function (h) { d.tahta[h] = null; });
       d.puan += kazanilan;
     } else {
-      d.seri = 0;
+      d.kurak += 1;
+      if (d.kurak > AYAR.seriSabri) d.seri = 0;
     }
 
     if (!d.el[0] && !d.el[1] && !d.el[2]) elDagit(d);
@@ -193,7 +324,7 @@
     return { durum: d, patlayan: patlayan, gruplar: gruplar, kazanilan: kazanilan };
   }
 
-  var PerDiz = { yeni: yeni, koy: koy, dene: dene, perMi: perMi, AYAR: AYAR };
+  var PerDiz = { yeni: yeni, koy: koy, dene: dene, perMi: perMi, carpan: carpan, AYAR: AYAR };
 
   if (typeof window !== 'undefined') window.PerDiz = PerDiz;
   if (typeof module !== 'undefined' && module.exports) module.exports = PerDiz;

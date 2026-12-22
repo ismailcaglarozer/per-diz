@@ -119,12 +119,14 @@
       if (b.getAttribute('aria-pressed') !== String(i === secili)) b.setAttribute('aria-pressed', i === secili);
     });
     tahta.classList.toggle('secili', secili >= 0);
-    yazi('seri', 'Seri ' + d.seri);
+    yazi('seri', 'Seri ×' + P.carpan(d.seri));
     $('seri').hidden = !(d.seri > 1);
     /* Puan çarpanı 5'te durur; renk ve çubuk da orada dolar */
     const isi = d.seri > 1 ? String(Math.min(d.seri, 5)) : '';
     if (tahta.dataset.isi !== isi) tahta.dataset.isi = $('seri').dataset.isi = isi;
-    yazi('hedefSayi', sayi(mod === 'meydan' ? kayit.s : enIyi));
+    const amac = mod === 'meydan' ? kayit.s : enIyi;
+    yazi('hedefSayi', sayi(amac));
+    $('ilerleme').style.transform = 'scaleX(' + (amac ? Math.min(1, d.puan / amac) : 0) + ')';
   }
   const yazi = (id, y) => { if ($(id).textContent !== y) $(id).textContent = y; };
   function modCiz() {
@@ -139,7 +141,7 @@
   function puanYaz(n, artti, duzey) {
     yazi('puan', sayi(n));
     $('puan').classList.toggle('uzun', n > 99999);
-    if (artti) oynat($('puan'), [{ transform: 'none' }, { transform: 'scale(' + (n > 9999 ? 1.06 : 1.13 + .04 * Math.min(duzey, 4)) + ')', offset: .3 }, { transform: 'none' }], 300 + 40 * Math.min(duzey, 4));
+    if (artti) oynat($('puan'), [{ transform: 'none' }, { transform: 'scale(' + (n > 999 ? 1.07 : 1.13 + .04 * Math.min(duzey, 4)) + ')', offset: .3 }, { transform: 'none' }], 300 + 40 * Math.min(duzey, 4));
   }
 
   const oynat = (e, kareler, sure, ek) => sade.matches || !e.animate ? null
@@ -222,9 +224,10 @@
     if (!olcu) olc();
     /* Taşlar yeniden çizilmez, var olan öğeler taşınır */
     const silinen = c.patlayan, tasOge = al(eller[elNo]);
-    const bosaldi = silinen.length > 0 && d.tahta.every(t => !t);
-    /* 0: tek 3'lü per. Botla denemede perlerin %78'i 0, %17'si 1, %1,5'i 4 ve üstü */
-    const duzey = silinen.length ? silinen.length - 3 + 2 * (c.gruplar.length - 1) + Math.min(d.seri, 5) - 1 : 0;
+    /* İlk elin hazır perini silmek büyük kutlama sayılmaz */
+    const bosaldi = silinen.length > 0 && d.hamle > 3 && d.tahta.every(t => !t);
+    /* 0: tek 3'lü per. Seri yarı ağırlıkta sayılır, yoksa güçlü övgü sıradanlaşır (dağılım: test/denge.js) */
+    const duzey = silinen.length ? silinen.length - 3 + 2 * (c.gruplar.length - 1) + Math.floor((Math.min(d.seri, 5) - 1) / 2) : 0;
     const giden = silinen.map(i => i === h ? tasOge : al(hucreler[i]));
     if (!silinen.length) {
       hucreler[h].replaceChildren(tasOge);
@@ -240,7 +243,9 @@
       kareSonrasi(() => { ses.kon(); titret(8); });
     } else {
       const renkler = silinen.map(i => T.RENK[(i === h ? tas : once.tahta[i]).r].kod);
-      const baslik = hedefGecildi ? '' : bosaldi ? 'Tertemiz!' : rekorAni ? 'Yeni rekor!' : OVGU[Math.min(duzey, 4)];
+      /* Tahta neredeyse doluyken kurtaran per */
+      const kilPayi = duzey < 2 && once.tahta.filter(Boolean).length >= 22;
+      const baslik = hedefGecildi ? '' : bosaldi ? 'Tertemiz!' : rekorAni ? 'Yeni rekor!' : kilPayi ? 'Kıl payı!' : OVGU[Math.min(duzey, 4)];
       patlat(giden, h, c, nereden, { duzey, renkler, baslik, bosaldi, kutla: bosaldi || rekorAni || hedefGecildi });
       kareSonrasi(() => {
         ses.per(silinen.length, d.seri, duzey);
@@ -281,7 +286,7 @@
     a.onfinish = a.oncancel = () => e.classList.remove('ustte');
   }
 
-  const OVGU = ['', 'Güzel!', 'Süper!', 'Harika!', 'Efsane!'];
+  const OVGU = ['Oldu!', 'Güzel!', 'Süper!', 'Harika!', 'Efsane!'];
   function sars(duzey) {
     sarsmaBirak();
     if (!duzey) return;
@@ -321,15 +326,16 @@
     a.dataset.duzey = o.kutla ? 4 : Math.min(duzey, 4);
     if (o.baslik) { const b = document.createElement('b'); b.textContent = o.baslik; a.append(b); }
     a.append('+' + sayi(c.kazanilan));
-    const ek = [c.gruplar.length > 1 ? c.gruplar.length + ' per birden' : '', c.durum.seri > 1 ? 'seri ' + c.durum.seri : '']
+    const ek = [c.gruplar.length > 1 ? c.gruplar.length + ' per birden' : '', c.durum.seri > 1 ? 'seri ×' + P.carpan(c.durum.seri) : '']
       .filter(Boolean).join(', ').replace(/^s/, 'S');
     if (ek) { const k = document.createElement('small'); k.textContent = ek; a.append(k); }
     /* Kenarda taşmasın */
-    const g = olcu.en, pay = o.baslik ? .5 : ek ? .3 : .22, ust = olcu.yer[0].boy * (o.baslik ? 1.05 : .6);
+    const buyukYazi = o.baslik && (duzey > 0 || o.kutla);
+    const g = olcu.en, pay = buyukYazi ? .5 : ek ? .3 : .22, ust = olcu.yer[0].boy * (o.baslik ? 1.05 : .6);
     a.style.left = Math.min(g * (1 - pay), Math.max(g * pay, sx / n)) + 'px';
     a.style.top = Math.min(olcu.boy - ust, Math.max(ust, sy / n)) + 'px';
     tahta.append(a);
-    const sure = 850 + (o.baslik ? 150 : 0) + (o.kutla ? 350 : 0);
+    const sure = 850 + (buyukYazi ? 150 : 0) + (o.kutla ? 350 : 0);
     oynat(a, [
       { transform: 'translate(-50%,-20%) scale(.6)', opacity: 0 },
       { transform: 'translate(-50%,-50%) scale(' + (1.06 + .04 * Math.min(duzey, 4)) + ')', opacity: 1, offset: .2 },
@@ -568,7 +574,7 @@
 
   function anlat(davetli, ders) {
     $('davet').hidden = !davetli;
-    if (davetli) $('davet').textContent = 'Arkadaşın ' + sayi(kayit.s) + ' puan yaptı. Aynı taşlar sende. Geçebilir misin?';
+    if (davetli) $('davet').textContent = 'Arkadaşın ' + sayi(kayit.s) + ' puan yaptı. Aynı elle başlıyorsun. Geçebilir misin?';
     $('ders').hidden = !ders;
     $('anlatTamam').textContent = kayit.durum.hamle ? 'Devam et' : 'Başla';
     if (!$('anlat').open) $('anlat').showModal();
@@ -612,7 +618,7 @@
   $('meydanOku').addEventListener('click', async () => {
     const p = kayit.durum.puan;
     const url = location.origin + location.pathname.replace(/index\.html$/, '') + '?t=' + kayit.durum.tohum + '&s=' + p;
-    const text = "Per Diz'de " + sayi(p) + ' puan yaptım. Aynı taşlarla geçebilir misin?';
+    const text = "Per Diz'de " + sayi(p) + ' puan yaptım. Aynı elle başla, geçebilir misin?';
     if (navigator.share) {
       try { await navigator.share({ title: 'Per Diz', text, url }); return; }
       catch (e) { if (e && e.name === 'AbortError') return; }
@@ -630,6 +636,8 @@
   /* ---------- Açılış ---------- */
   const yerlestir = (id, taslar) => { $(id).innerHTML = taslar.map(t => t ? tasHtml(t) : '<i></i>').join(''); };
   yerlestir('tabela', [{ r: 0, s: 'P' }, { r: 0, s: 'E' }, { r: 0, s: 'R' }, null, { r: 2, s: 'D' }, { r: 2, s: 'İ' }, { r: 2, s: 'Z' }]);
+  yerlestir('marka', [{ r: 0, s: 'P' }, { r: 0, s: 'E' }, { r: 0, s: 'R' }, null, { r: 2, s: 'D' }, { r: 2, s: 'İ' }, { r: 2, s: 'Z' }]);
+  $('sonTabela').innerHTML = $('tabela').innerHTML;
   yerlestir('ornek1', [{ r: 0, s: 2 }, { r: 0, s: 3 }, { r: 0, s: 4 }]);
   yerlestir('ornek2', [{ r: 0, s: 5 }, { r: 1, s: 5 }, { r: 2, s: 5 }]);
 
