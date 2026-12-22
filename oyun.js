@@ -74,6 +74,8 @@
     secili = -1;
     onizle(-1, -1);
     tahta.querySelectorAll('.kopya,.arti').forEach(e => e.remove());
+    sarsmaBirak();
+    efekt.temizle();
     for (const id of ['son', 'onay']) if ($(id).open) $(id).close();
   }
 
@@ -119,6 +121,9 @@
     tahta.classList.toggle('secili', secili >= 0);
     yazi('seri', 'Seri ' + d.seri);
     $('seri').hidden = !(d.seri > 1);
+    /* Puan çarpanı 5'te durur; renk ve çubuk da orada dolar */
+    const isi = d.seri > 1 ? String(Math.min(d.seri, 5)) : '';
+    if (tahta.dataset.isi !== isi) tahta.dataset.isi = $('seri').dataset.isi = isi;
     yazi('hedefSayi', sayi(mod === 'meydan' ? kayit.s : enIyi));
   }
   const yazi = (id, y) => { if ($(id).textContent !== y) $(id).textContent = y; };
@@ -131,10 +136,10 @@
   }
 
   /* Sayıyı kare kare saydırmak her karede yerleşim hesabı demekti: tek yazış, yalnız büyüme canlanır */
-  function puanYaz(n, artti) {
+  function puanYaz(n, artti, duzey) {
     yazi('puan', sayi(n));
     $('puan').classList.toggle('uzun', n > 99999);
-    if (artti) oynat($('puan'), [{ transform: 'none' }, { transform: 'scale(1.13)', offset: .3 }, { transform: 'none' }], 300);
+    if (artti) oynat($('puan'), [{ transform: 'none' }, { transform: 'scale(' + (n > 9999 ? 1.06 : 1.13 + .04 * Math.min(duzey, 4)) + ')', offset: .3 }, { transform: 'none' }], 300 + 40 * Math.min(duzey, 4));
   }
 
   const oynat = (e, kareler, sure, ek) => sade.matches || !e.animate ? null
@@ -155,14 +160,20 @@
   const golge = document.createElement('span');
   golge.className = 'tas golge'; golge.setAttribute('aria-hidden', 'true');
   tahta.append(golge);
+  const efekt = window.Efekt(tahta);
+  let sarsma = null;
+  function sarsmaBirak() { if (sarsma) sarsma.cancel(); sarsma = null; }
   /* Yalnız önceki çizim temizken okunur; hamle sırasında ekran ölçülmez */
   let olcu = null;
   function olc() {
+    sarsmaBirak(); /* sallanırken ölçülürse sürüklenen taş kayık yere düşer */
     const r = tahta.getBoundingClientRect();
     olcu = { sol: r.left, ust: r.top, en: tahta.clientWidth, yer: hucreler.map(b => ({ x: b.offsetLeft, y: b.offsetTop, en: b.offsetWidth, boy: b.offsetHeight })) };
+    olcu.boy = tahta.clientHeight;
+    efekt.hazirla(olcu);
     return olcu;
   }
-  addEventListener('resize', () => { surukBitir(false); onizle(-1, -1); olcu = null; });
+  addEventListener('resize', () => { surukBitir(false); onizle(-1, -1); efekt.temizle(); olcu = null; });
   function yuzKoy(e, t) {
     const a = t.r + '-' + t.s;
     if (e.dataset.tas !== a) { e.dataset.tas = a; e.innerHTML = T.svg(t.r, t.s); }
@@ -195,6 +206,10 @@
     const d = c.durum;
     kayit.durum = d;
     enIyi = Math.max(enIyi, kayitliEnIyi()); /* başka sekme yükseltmiş olabilir */
+    /* Kutlama eşiği oyunun başındaki en iyi puandır: ilk oyunda çıkmaz, bir oyunda bir kez çıkar */
+    if (kayit.esik === undefined) kayit.esik = kayit.rekor || once.puan >= enIyi ? 0 : enIyi;
+    const rekorAni = kayit.esik > 0 && !kayit.kutlandi && d.puan > kayit.esik && d.puan > enIyi;
+    if (rekorAni) kayit.kutlandi = true;
     if (d.puan > enIyi) {
       if (enIyi > 0) kayit.rekor = true;
       enIyi = d.puan;
@@ -207,6 +222,9 @@
     if (!olcu) olc();
     /* Taşlar yeniden çizilmez, var olan öğeler taşınır */
     const silinen = c.patlayan, tasOge = al(eller[elNo]);
+    const bosaldi = silinen.length > 0 && d.tahta.every(t => !t);
+    /* 0: tek 3'lü per. Botla denemede perlerin %78'i 0, %17'si 1, %1,5'i 4 ve üstü */
+    const duzey = silinen.length ? silinen.length - 3 + 2 * (c.gruplar.length - 1) + Math.min(d.seri, 5) - 1 : 0;
     const giden = silinen.map(i => i === h ? tasOge : al(hucreler[i]));
     if (!silinen.length) {
       hucreler[h].replaceChildren(tasOge);
@@ -214,15 +232,21 @@
       etiketle(hucreler[h], tas, hucreYeri(h));
     }
     ciz();
-    puanYaz(d.puan, silinen.length > 0);
+    puanYaz(d.puan, silinen.length > 0, duzey);
     if (once.el.filter(Boolean).length === 1 && !d.bitti) dagit();
 
     if (!silinen.length) {
       konus(tasOge, h, nereden, 150);
       kareSonrasi(() => { ses.kon(); titret(8); });
     } else {
-      patlat(giden, h, c, nereden);
-      kareSonrasi(() => { ses.per(silinen.length, d.seri); titret([8, 50, 18]); });
+      const renkler = silinen.map(i => T.RENK[(i === h ? tas : once.tahta[i]).r].kod);
+      const baslik = hedefGecildi ? '' : bosaldi ? 'Tertemiz!' : rekorAni ? 'Yeni rekor!' : OVGU[Math.min(duzey, 4)];
+      patlat(giden, h, c, nereden, { duzey, renkler, baslik, bosaldi, kutla: bosaldi || rekorAni || hedefGecildi });
+      kareSonrasi(() => {
+        ses.per(silinen.length, d.seri, duzey);
+        if (bosaldi || rekorAni || hedefGecildi) ses.kutla();
+        titret(bosaldi || rekorAni || duzey > 3 ? [8, 60, 35, 40, 30, 40, 55] : duzey > 1 ? [8, 60, 30, 40, 30] : [8, 50, 18 + 8 * duzey]);
+      });
     }
     if (hedefGecildi) sonra(700, () => bildir('Hedefi geçtin!'));
     const haber = silinen.length ? silinen.length + ' taş silindi, ' + c.kazanilan + ' puan. Toplam ' + d.puan : tasAdi(tas) + ' kondu';
@@ -257,7 +281,17 @@
     a.onfinish = a.oncancel = () => e.classList.remove('ustte');
   }
 
-  function patlat(giden, h, c, nereden) {
+  const OVGU = ['', 'Güzel!', 'Süper!', 'Harika!', 'Efsane!'];
+  function sars(duzey) {
+    sarsmaBirak();
+    if (!duzey) return;
+    const g = Math.min(1 + duzey, 6), yer = (x, y) => ({ transform: 'translate(' + x * g + 'px,' + y * g + 'px)' });
+    sarsma = oynat(tahta, [yer(0, 0), yer(-.7, .8), yer(1, -.5), yer(-.6, -.4), yer(.3, .3), yer(0, 0)], 220 + 25 * g, { delay: 180, easing: 'linear' });
+  }
+
+  function patlat(giden, h, c, nereden, o) {
+    const { duzey } = o, parcalar = [];
+    tahta.querySelectorAll('.arti').forEach(e => e.remove()); /* üst üste iki yazı okunmaz */
     const uzak = i => Math.abs(i % 5 - h % 5) + Math.abs(Math.floor(i / 5) - Math.floor(h / 5));
     let sx = 0, sy = 0;
     c.patlayan.forEach((i, no) => {
@@ -268,30 +302,43 @@
       tahta.append(e);
       if (i === h) konus(e, h, nereden, 90);
       const bekle = 90 + 28 * uzak(i);
+      /* Kabarır, en tepede kırılır: tuvaldeki kırıklar tam o anda yerini alır */
       oynat(e, [
         { transform: 'none', opacity: 1, easing: 'cubic-bezier(.2,.8,.4,1)' },
-        { transform: 'translateY(-13%) scale(1.1)', opacity: 1, offset: .38, easing: 'cubic-bezier(.5,0,.8,.6)' },
-        { transform: 'translateY(4%) scale(.35)', opacity: 0 }
-      ], 290, { delay: bekle, fill: 'forwards', easing: 'linear' });
-      sonra(sade.matches ? 380 : bekle + 290, () => e.remove());
+        { transform: 'scale(1.1)', opacity: 1, offset: .65, easing: 'linear' },
+        { transform: 'scale(1.02)', opacity: 0 }
+      ], 170, { delay: bekle, fill: 'forwards', easing: 'linear' });
+      sonra(sade.matches ? 380 : bekle + 170, () => e.remove());
+      parcalar.push({ x: y.x, y: y.y, en: y.en, boy: y.boy, renk: o.renkler[no], bekle: bekle + 110 });
     });
+    if (!sade.matches) {
+      efekt.patlat(parcalar, c.gruplar, olcu.yer, h, duzey);
+      if (o.kutla) efekt.kutla(o.bosaldi, olcu.yer, T.RENK.map(k => k.kod));
+      sars(o.kutla ? Math.max(duzey, 3) : duzey);
+    }
     const n = c.patlayan.length, a = document.createElement('div');
     a.className = 'arti';
-    a.textContent = '+' + sayi(c.kazanilan);
-    const ek = c.gruplar && c.gruplar.length > 1 ? c.gruplar.length + ' per birden' : c.durum.seri > 1 ? 'Seri ' + c.durum.seri : '';
+    a.dataset.duzey = o.kutla ? 4 : Math.min(duzey, 4);
+    if (o.baslik) { const b = document.createElement('b'); b.textContent = o.baslik; a.append(b); }
+    a.append('+' + sayi(c.kazanilan));
+    const ek = [c.gruplar.length > 1 ? c.gruplar.length + ' per birden' : '', c.durum.seri > 1 ? 'seri ' + c.durum.seri : '']
+      .filter(Boolean).join(', ').replace(/^s/, 'S');
     if (ek) { const k = document.createElement('small'); k.textContent = ek; a.append(k); }
     /* Kenarda taşmasın */
-    const g = olcu.en;
-    a.style.left = Math.min(g * .78, Math.max(g * .22, sx / n)) + 'px';
-    a.style.top = Math.max(olcu.yer[0].boy * .6, sy / n) + 'px';
+    const g = olcu.en, pay = o.baslik ? .5 : ek ? .3 : .22, ust = olcu.yer[0].boy * (o.baslik ? 1.05 : .6);
+    a.style.left = Math.min(g * (1 - pay), Math.max(g * pay, sx / n)) + 'px';
+    a.style.top = Math.min(olcu.boy - ust, Math.max(ust, sy / n)) + 'px';
     tahta.append(a);
+    const sure = 850 + (o.baslik ? 150 : 0) + (o.kutla ? 350 : 0);
     oynat(a, [
       { transform: 'translate(-50%,-20%) scale(.6)', opacity: 0 },
-      { transform: 'translate(-50%,-50%) scale(1.06)', opacity: 1, offset: .22 },
-      { transform: 'translate(-50%,-55%) scale(1)', opacity: 1, offset: .7 },
-      { transform: 'translate(-50%,-95%) scale(1)', opacity: 0 }
-    ], 850, { delay: 160, fill: 'both' });
-    sonra(sade.matches ? 1100 : 1010, () => a.remove());
+      { transform: 'translate(-50%,-50%) scale(' + (1.06 + .04 * Math.min(duzey, 4)) + ')', opacity: 1, offset: .2 },
+      { transform: 'translate(-50%,-52%) scale(1)', opacity: 1, offset: .34 },
+      { transform: 'translate(-50%,-55%) scale(1)', opacity: 1, offset: .74 },
+      { transform: 'translate(-50%,-85%) scale(1)', opacity: 0 }
+    ], sure, { delay: 160, fill: 'both' });
+    if (c.durum.seri > 1) oynat($('seri'), [{ transform: 'none' }, { transform: 'scale(1.22)', offset: .35 }, { transform: 'none' }], 360, { delay: 160 });
+    sonra(sure + (sade.matches ? 250 : 160), () => a.remove());
   }
 
   /* ---------- Sürükleme ---------- */
@@ -472,26 +519,38 @@
       s.connect(z).connect(g).connect(c.destination);
       s.start(c.currentTime + bas);
     }
+    /* Bütün sesleri tek seferde kurmak büyük perde kare düşürüyordu: her biri çalmadan az önce kurulur */
+    function sirada(bas, f) {
+      const t = c.currentTime;
+      setTimeout(() => { if (sesAcik) f(Math.max(0, bas - (c.currentTime - t))); }, Math.max(0, bas * 1000 - 60));
+    }
     const NOTA = [0, 2, 4, 7, 9, 12, 14, 16, 19, 21];
     return {
       uyandir: hazir,
       al() { if (hazir()) tik(0, .22, 3400); },
       kon() { if (hazir()) { tik(0, .7, 2100); ton(190, 0, .07, .16); } },
-      per(n, seri) {
+      per(n, seri, duzey) {
         if (!hazir()) return;
         tik(0, .7, 2100);
-        const kok = 392 * 2 ** (Math.min(Math.max(seri, 1) - 1, 5) / 12);
+        const kok = 392 * 2 ** (NOTA[Math.min(Math.max(seri, 1) - 1, 5)] / 12);
+        /* Taşların kırılma çıtırtısı */
+        for (let i = 0; i < Math.min(n, 6); i++) sirada(.2 + i * .03, t => tik(t, .2 + .03 * Math.min(duzey, 4), 3000 + 500 * i));
+        if (duzey > 1) {
+          sirada(.2, t => ton(98, t, .28, .16));
+          for (const y of [12, 16, 19]) sirada(.1 + n * .055, t => ton(kok * 2 ** (y / 12), t, .5, .05));
+        }
         for (let i = 0; i < Math.min(n, NOTA.length); i++) {
           const f = kok * 2 ** (NOTA[i] / 12);
-          ton(f, .08 + i * .055, .3, .13); ton(f * 4, .08 + i * .055, .07, .03);
+          sirada(.08 + i * .055, t => { ton(f, t, .3, .13); ton(f * 4, t, .07, .03); });
         }
       },
+      kutla() { if (hazir()) [0, 4, 7, 12, 16].forEach((y, i) => sirada(.5 + i * .08, t => ton(523 * 2 ** (y / 12), t, i > 3 ? .7 : .3, .09))); },
       bitis() { if (hazir()) { ton(330, 0, .4, .11); ton(247, .17, .6, .11); } }
     };
   })();
   /* Ses motorunu kurmak yavaş telefonda ilk dokunuşu ~80 ms dondurur; açılıştan sonra boşta kurulur */
-  addEventListener('load', () => (window.requestIdleCallback || (f => setTimeout(f, 300)))(() => ses.uyandir()));
-  const titret = d => { try { if (navigator.vibrate) navigator.vibrate(d); } catch (e) { /* desteklenmiyor */ } };
+  addEventListener('load', () => (window.requestIdleCallback || (f => setTimeout(f, 300)))(() => { ses.uyandir(); if (!olcu) olc(); }));
+  const titret = d => { try { if (sesAcik && navigator.vibrate) navigator.vibrate(d); } catch (e) { /* desteklenmiyor */ } };
   function sesCiz() { $('ses').setAttribute('aria-pressed', sesAcik); }
   $('ses').addEventListener('click', () => { sesAcik = !sesAcik; yaz('ses', sesAcik); sesCiz(); ses.kon(); });
   /* iPhone sesi ancak dokunuş bitince açar; arama gibi kesintilerden sonra da yeniden uyanır */

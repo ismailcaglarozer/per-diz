@@ -35,11 +35,20 @@ header .simge:last-child,.skor .simge{margin-right:-8px}
 
 .skor{height:52px;margin-top:auto;gap:12px;padding-left:6px}
 .puan{transform-origin:0 60%;font-size:44px;line-height:1;font-weight:800;letter-spacing:-.02em;font-variant-numeric:tabular-nums}
-.seri{background:var(--isik);color:var(--murekkep);font-weight:700;font-size:14px;line-height:1;padding:6px 9px;border-radius:8px;white-space:nowrap}
+.seri{position:relative;background:var(--isik);color:var(--murekkep);font-weight:700;font-size:14px;line-height:1;padding:6px 9px 11px;border-radius:8px;white-space:nowrap}
+/* Çarpan çubuğu: 5'te dolar */
+.seri::after{content:'';position:absolute;left:9px;right:9px;bottom:5px;height:3px;border-radius:2px;background:linear-gradient(currentColor,currentColor) 0/40% 100% no-repeat rgba(42,38,34,.22)}
+.seri[data-isi='3']{background:#F2AC4C}.seri[data-isi='3']::after{background-size:60% 100%}
+.seri[data-isi='4']{background:#EF9145}.seri[data-isi='4']::after{background-size:80% 100%}
+.seri[data-isi='5']{background:#C2302A;color:var(--krem)}.seri[data-isi='5']::after{background-size:100% 100%}
 .hedef{margin-left:auto;text-align:right;line-height:1.2;font-size:13px;color:var(--solgun);white-space:nowrap}
 .hedef b{display:block;font-size:18px;font-weight:700;color:var(--krem);font-variant-numeric:tabular-nums}
 
-.tahta{margin-top:6px;position:relative;flex:none;display:grid;grid-template-columns:repeat(5,var(--t));grid-auto-rows:var(--th);gap:var(--g);padding:8px;background:var(--cuha-koyu);border-radius:calc(var(--t)*.15 + 8px);touch-action:none}
+.tahta{margin-top:6px;position:relative;flex:none;display:grid;grid-template-columns:repeat(5,var(--t));grid-auto-rows:var(--th);gap:var(--g);padding:8px;background:var(--cuha-koyu);border-radius:calc(var(--t)*.15 + 8px);touch-action:none;z-index:1;will-change:transform}
+/* Seri sürerken tahtanın kenarı ısınır */
+.tahta::after{content:'';position:absolute;inset:0;border:3px solid var(--isik);border-radius:inherit;pointer-events:none;opacity:0;transition:opacity .25s}
+.tahta[data-isi='2']::after{opacity:.4}.tahta[data-isi='3']::after{opacity:.6}.tahta[data-isi='4']::after{opacity:.8}.tahta[data-isi='5']::after{opacity:1}
+.efekt{position:absolute;left:-36px;top:-36px;z-index:6;pointer-events:none;visibility:hidden}
 .hucre{position:relative;border-radius:calc(var(--t)*.15);background:var(--yuva);box-shadow:inset 0 2px 0 rgba(0,0,0,.16);touch-action:none;cursor:default}
 .secili .hucre.bos{background:#2E645A;cursor:pointer}
 
@@ -71,7 +80,9 @@ header .simge:last-child,.skor .simge{margin-right:-8px}
 .el:active{cursor:grabbing}
 
 .kopya{will-change:transform,opacity;position:absolute;z-index:5;pointer-events:none;box-shadow:0 0 0 3px var(--isik),0 calc(var(--t)*.12) 0 2px #C4933A}
-.arti{will-change:transform,opacity;position:absolute;z-index:6;pointer-events:none;transform:translate(-50%,-50%);text-align:center;white-space:nowrap;font-weight:800;font-size:calc(var(--t)*.62);line-height:1;color:var(--krem);-webkit-text-stroke:7px var(--cuha-koyu);paint-order:stroke fill;font-variant-numeric:tabular-nums}
+.arti{will-change:transform,opacity;position:absolute;z-index:7;pointer-events:none;transform:translate(-50%,-50%);text-align:center;white-space:nowrap;font-weight:800;font-size:calc(var(--t)*.62);line-height:1;color:var(--krem);-webkit-text-stroke:7px var(--cuha-koyu);paint-order:stroke fill;font-variant-numeric:tabular-nums}
+.arti b{display:block;font-weight:800;font-size:calc(var(--t)*.6);margin-bottom:4px;color:var(--isik)}
+.arti[data-duzey='2'] b{font-size:calc(var(--t)*.72)}.arti[data-duzey='3'] b{font-size:calc(var(--t)*.8)}.arti[data-duzey='4'] b{font-size:calc(var(--t)*.88)}
 .arti small{display:block;font-size:max(15px,38%);margin-top:6px;color:var(--isik);-webkit-text-stroke-width:5px}
 
 #bildirim{position:fixed;left:50%;top:calc(104px + var(--ust));transform:translate(-50%,-8px);z-index:40;background:var(--krem);color:var(--murekkep);font-weight:700;padding:10px 16px;border-radius:10px;opacity:0;pointer-events:none;transition:opacity .18s,transform .18s;white-space:nowrap}

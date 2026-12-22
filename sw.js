@@ -1,6 +1,6 @@
 /* site/ içinde herhangi bir dosya (cekirdek.js dahil) değişince SURUM'ü artır. */
-const SURUM = 'perdiz-v2';
-const DOSYALAR = ['./', 'stil.css', 'cekirdek.js', 'tas.js', 'oyun.js', 'manifest.webmanifest',
+const SURUM = 'perdiz-v3';
+const DOSYALAR = ['./', 'stil.css', 'cekirdek.js', 'tas.js', 'efekt.js', 'oyun.js', 'manifest.webmanifest',
   'simge.svg', 'ikon-192.png', 'ikon-512.png', 'ikon-maske-512.png', 'ikon-apple.png'];
 
 self.addEventListener('install', o => {
