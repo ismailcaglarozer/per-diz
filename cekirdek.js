@@ -129,18 +129,6 @@
     return liste[liste.length - 1].tas;
   }
 
-  // Oyunun ilk eli: tahtaya dizilince hemen silinen hazır bir per
-  function acilisEli(a, u) {
-    var i;
-    if (u.sayi() < 0.5) {
-      var r = u.tam(a.renk), bas = 1 + u.tam(a.sayi - 2);
-      return [0, 1, 2].map(function (k) { return { r: r, s: bas + k }; });
-    }
-    var n = 1 + u.tam(a.sayi), renkler = [];
-    for (i = 0; i < a.renk; i++) renkler.push(i);
-    return [0, 1, 2].map(function () { return { r: renkler.splice(u.tam(renkler.length), 1)[0], s: n }; });
-  }
-
   function yardim(hamle) {
     var t = (hamle - AYAR.yardimBas) / (AYAR.yardimSon - AYAR.yardimBas);
     return 1 - (1 - AYAR.yardimEnAz) * Math.min(1, Math.max(0, t));
@@ -149,8 +137,6 @@
   function akilliEl(tahta, hamle, u) {
     var a = asama(hamle);
     var bos = tahta.filter(function (t) { return !t; }).length;
-    if (!hamle && bos === HUCRE) return acilisEli(a, u);
-
     var y = yardim(hamle), doluluk = 1 - bos / HUCRE;
     var tumu = cesitler(a), el = [];
 
@@ -190,6 +176,55 @@
     var u = uretec(durum.rast);
     var el = akilliEl(durum.tahta.slice(), durum.hamle, u);
     for (var i = 0; i < 3; i++) durum.el[i] = { r: el[i].r, s: el[i].s };
+    durum.rast = u.a;
+  }
+
+  /* ---- açılış ---- */
+  // Tahtaya hazır bir per'in iki taşı; üçüncüsü geri döner
+  function yarimPer(a, u) {
+    var i, uclu = [];
+    if (u.sayi() < 0.5) {
+      var r = u.tam(a.renk), bas = 1 + u.tam(a.sayi - 2);
+      for (i = 0; i < 3; i++) uclu.push({ r: r, s: bas + i });
+    } else {
+      var n = 1 + u.tam(a.sayi), renkler = [0, 1, 2, 3].slice(0, a.renk);
+      for (i = 0; i < 3; i++) uclu.push({ r: renkler.splice(u.tam(renkler.length), 1)[0], s: n });
+    }
+    return { ucuncu: uclu.splice(u.tam(3), 1)[0], ikisi: uclu };
+  }
+
+  // Oyun boş tahtayla başlamaz: dört yarım per ve bir iki tek taş (9-10 taş).
+  // Elde bunlardan ikisini tamamlayan taş vardır.
+  function acilis(durum) {
+    var u = uretec(durum.rast), a = asama(0), tahta, el;
+    var hazirPerVar = function () {
+      return tahta.some(function (t, h) { return t && perBul(tahta, h).length; });
+    };
+    // Komşu satırlar kazara per yaparsa baştan dizilir
+    do {
+      var yatay = u.sayi() < 0.5; // yarımlar satırda mı sütunda mı
+      var yer = function (hat, sira) { return yatay ? hat * BOY + sira : sira * BOY + hat; };
+      var baslar = [0, 1, 2]; // her yarım ayrı yerden başlar, sütun gibi dizilmesin
+      var tekHat = 1 + 2 * u.tam(2);
+      tahta = new Array(HUCRE).fill(null);
+      el = [];
+      [0, 2, 4, 4 - tekHat].forEach(function (hat) {
+        var y = yarimPer(a, u), bosluk = u.tam(3), k = 0;
+        var bas = baslar.length ? baslar.splice(u.tam(baslar.length), 1)[0] : u.tam(BOY - 2);
+        for (var i = 0; i < 3; i++) {
+          if (i !== bosluk) tahta[yer(hat, bas + i)] = y.ikisi[k++];
+        }
+        el.push(y.ucuncu);
+      });
+      var siralar = [0, 1, 2, 3, 4], adet = 1 + u.tam(2);
+      for (var n = 0; n < adet; n++) {
+        tahta[yer(tekHat, siralar.splice(u.tam(siralar.length), 1)[0])] = tasCek(0, u);
+      }
+    } while (hazirPerVar());
+    el.length = 3;
+    el[u.tam(3)] = tasCek(0, u);
+    durum.tahta = tahta;
+    durum.el = el;
     durum.rast = u.a;
   }
 
@@ -274,7 +309,7 @@
       kurak: 0,
       bitti: false
     };
-    elDagit(durum);
+    acilis(durum);
     return durum;
   }
 

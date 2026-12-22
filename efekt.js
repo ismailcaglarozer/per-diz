@@ -4,6 +4,7 @@
   const PAY = 36; /* tahtanın dışına taşan pay (px) */
   const KREM = '#F8F0DD', KENAR = '#CDB88C', ISIK = '#F4C65A';
   const ENCOK = 260;
+  const HIZ = 1.45; /* bütün efekt bu kadar hızlı akar */
 
   window.Efekt = function (tahta) {
     const tuval = document.createElement('canvas');
@@ -87,7 +88,7 @@
       }
     }
     function adim(simdi) {
-      saat += Math.min(50, Math.max(0, simdi - son)); son = simdi;
+      saat += Math.min(50, Math.max(0, simdi - son)) * HIZ; son = simdi;
       sil();
       let n = 0;
       for (const p of parca) {
@@ -161,6 +162,6 @@
           i % 3 ? (i % 3 > 1 ? ISIK : KREM) : renkler[i % renkler.length], 200 + r(0, 420), r(950, 1350), true);
       baslat();
     }
-    return { hazirla, patlat, kutla, temizle };
+    return { hazirla, patlat, kutla, temizle, HIZ };
   };
 })();

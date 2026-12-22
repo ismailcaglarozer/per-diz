@@ -141,7 +141,7 @@
   function puanYaz(n, artti, duzey) {
     yazi('puan', sayi(n));
     $('puan').classList.toggle('uzun', n > 99999);
-    if (artti) oynat($('puan'), [{ transform: 'none' }, { transform: 'scale(' + (n > 999 ? 1.07 : 1.13 + .04 * Math.min(duzey, 4)) + ')', offset: .3 }, { transform: 'none' }], 300 + 40 * Math.min(duzey, 4));
+    if (artti) oynat($('puan'), [{ transform: 'none' }, { transform: 'scale(' + (n > 999 ? 1.07 : 1.13 + .04 * Math.min(duzey, 4)) + ')', offset: .3 }, { transform: 'none' }], 200 + 20 * Math.min(duzey, 4));
   }
 
   const oynat = (e, kareler, sure, ek) => sade.matches || !e.animate ? null
@@ -153,7 +153,7 @@
 
   function dagit() {
     eller.forEach((b, i) => {
-      if (b.firstChild) oynat(b.firstChild, [{ transform: 'translateY(-32%)', opacity: 0 }, { transform: 'none', opacity: 1 }], 190, { delay: 30 * i, fill: 'backwards' });
+      if (b.firstChild) oynat(b.firstChild, [{ transform: 'translateY(-32%)', opacity: 0 }, { transform: 'none', opacity: 1 }], 120, { delay: 18 * i, fill: 'backwards' });
     });
   }
 
@@ -239,7 +239,7 @@
     if (once.el.filter(Boolean).length === 1 && !d.bitti) dagit();
 
     if (!silinen.length) {
-      konus(tasOge, h, nereden, 150);
+      konus(tasOge, h, nereden, 95);
       kareSonrasi(() => { ses.kon(); titret(8); });
     } else {
       const renkler = silinen.map(i => T.RENK[(i === h ? tas : once.tahta[i]).r].kod);
@@ -256,7 +256,7 @@
     if (hedefGecildi) sonra(700, () => bildir('Hedefi geçtin!'));
     const haber = silinen.length ? silinen.length + ' taş silindi, ' + c.kazanilan + ' puan. Toplam ' + d.puan : tasAdi(tas) + ' kondu';
     sonra(250, () => { $('duyuru').textContent = haber; });
-    if (d.bitti) sonra(750, () => { ses.bitis(); sonGoster(); });
+    if (d.bitti) sonra(550, () => { ses.bitis(); sonGoster(); });
     return true;
   }
 
@@ -291,7 +291,7 @@
     sarsmaBirak();
     if (!duzey) return;
     const g = Math.min(1 + duzey, 6), yer = (x, y) => ({ transform: 'translate(' + x * g + 'px,' + y * g + 'px)' });
-    sarsma = oynat(tahta, [yer(0, 0), yer(-.7, .8), yer(1, -.5), yer(-.6, -.4), yer(.3, .3), yer(0, 0)], 220 + 25 * g, { delay: 180, easing: 'linear' });
+    sarsma = oynat(tahta, [yer(0, 0), yer(-.7, .8), yer(1, -.5), yer(-.6, -.4), yer(.3, .3), yer(0, 0)], 150 + 16 * g, { delay: 60, easing: 'linear' });
   }
 
   function patlat(giden, h, c, nereden, o) {
@@ -305,16 +305,16 @@
       e.style.left = y.x + 'px'; e.style.top = y.y + 'px';
       sx += y.x + y.en / 2; sy += y.y + y.boy / 2;
       tahta.append(e);
-      if (i === h) konus(e, h, nereden, 90);
-      const bekle = 90 + 28 * uzak(i);
+      if (i === h) konus(e, h, nereden, 60);
+      const bekle = 35 + 14 * uzak(i);
       /* Kabarır, en tepede kırılır: tuvaldeki kırıklar tam o anda yerini alır */
       oynat(e, [
         { transform: 'none', opacity: 1, easing: 'cubic-bezier(.2,.8,.4,1)' },
         { transform: 'scale(1.1)', opacity: 1, offset: .65, easing: 'linear' },
         { transform: 'scale(1.02)', opacity: 0 }
-      ], 170, { delay: bekle, fill: 'forwards', easing: 'linear' });
-      sonra(sade.matches ? 380 : bekle + 170, () => e.remove());
-      parcalar.push({ x: y.x, y: y.y, en: y.en, boy: y.boy, renk: o.renkler[no], bekle: bekle + 110 });
+      ], 120, { delay: bekle, fill: 'forwards', easing: 'linear' });
+      sonra(sade.matches ? 300 : bekle + 120, () => e.remove());
+      parcalar.push({ x: y.x, y: y.y, en: y.en, boy: y.boy, renk: o.renkler[no], bekle: (bekle + 75) * efekt.HIZ });
     });
     if (!sade.matches) {
       efekt.patlat(parcalar, c.gruplar, olcu.yer, h, duzey);
@@ -335,16 +335,16 @@
     a.style.left = Math.min(g * (1 - pay), Math.max(g * pay, sx / n)) + 'px';
     a.style.top = Math.min(olcu.boy - ust, Math.max(ust, sy / n)) + 'px';
     tahta.append(a);
-    const sure = 850 + (buyukYazi ? 150 : 0) + (o.kutla ? 350 : 0);
+    const sure = 600 + (buyukYazi ? 120 : 0) + (o.kutla ? 300 : 0);
     oynat(a, [
       { transform: 'translate(-50%,-20%) scale(.6)', opacity: 0 },
       { transform: 'translate(-50%,-50%) scale(' + (1.06 + .04 * Math.min(duzey, 4)) + ')', opacity: 1, offset: .2 },
       { transform: 'translate(-50%,-52%) scale(1)', opacity: 1, offset: .34 },
       { transform: 'translate(-50%,-55%) scale(1)', opacity: 1, offset: .74 },
       { transform: 'translate(-50%,-85%) scale(1)', opacity: 0 }
-    ], sure, { delay: 160, fill: 'both' });
-    if (c.durum.seri > 1) oynat($('seri'), [{ transform: 'none' }, { transform: 'scale(1.22)', offset: .35 }, { transform: 'none' }], 360, { delay: 160 });
-    sonra(sure + (sade.matches ? 250 : 160), () => a.remove());
+    ], sure, { delay: 50, fill: 'both' });
+    if (c.durum.seri > 1) oynat($('seri'), [{ transform: 'none' }, { transform: 'scale(1.22)', offset: .35 }, { transform: 'none' }], 240, { delay: 50 });
+    sonra(sure + (sade.matches ? 200 : 50), () => a.remove());
   }
 
   /* ---------- Sürükleme ---------- */
@@ -371,7 +371,7 @@
   }
   /* Uçan taş parmağı birebir izler; yalnız yukarı kalkış payı yumuşar */
   function ucanYaz(s) {
-    const o = sade.matches ? 1 : Math.min(1, (performance.now() - s.t0) / 130), y = 1 - (1 - o) ** 3;
+    const o = sade.matches ? 1 : Math.min(1, (performance.now() - s.t0) / 80), y = 1 - (1 - o) ** 3;
     s.solX = s.x + s.dx; s.ustY = s.y + s.dy + s.kaldir * y;
     ucan.style.transform = 'translate3d(' + s.solX + 'px,' + s.ustY + 'px,0) scale(' + (1.05 + .03 * y) + ')';
   }
@@ -413,7 +413,7 @@
     if (titrek || (koy && s.kaldir && performance.now() - s.t0 < 300 && yol < 28)) sec(s.no, s.secili);
     const e = eller[s.no].firstChild;
     if (!e) return;
-    ustte(e, oynat(e, [{ transform: 'translate(' + (k.x - s.x0 - s.dx - s.en / 2) + 'px,' + (k.y - s.y0 - s.dy - s.boy / 2) + 'px) scale(1.08)' }, { transform: secili === s.no ? 'translateY(-10%)' : 'none' }], 200));
+    ustte(e, oynat(e, [{ transform: 'translate(' + (k.x - s.x0 - s.dx - s.en / 2) + 'px,' + (k.y - s.y0 - s.dy - s.boy / 2) + 'px) scale(1.08)' }, { transform: secili === s.no ? 'translateY(-10%)' : 'none' }], 130));
   }
 
   function sec(no, onceki) {
