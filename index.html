@@ -1,0 +1,99 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#1F4C45">
+<title>Per Diz</title>
+<meta name="description" content="Okey taşlarını diz, per yap, tahtayı boşalt. Süre yok.">
+<meta property="og:type" content="website">
+<meta property="og:locale" content="tr_TR">
+<meta property="og:title" content="Per Diz">
+<meta property="og:description" content="Okey taşlarını diz, per yap, tahtayı boşalt. Süre yok.">
+<meta property="og:url" content="https://ismailcaglarozer.github.io/per-diz/">
+<meta property="og:image" content="https://ismailcaglarozer.github.io/per-diz/onizleme.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="Istakanın üstünde Per Diz yazan okey taşları">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Per Diz">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<link rel="icon" href="simge.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="ikon-apple.png">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="stylesheet" href="stil.css">
+</head>
+<body>
+<main>
+  <h1 class="gizli">Per Diz</h1>
+  <header>
+    <div class="modlar" role="group" aria-label="Oyun türü">
+      <button type="button" data-mod="serbest">Serbest</button>
+      <button type="button" data-mod="gunluk">Günün oyunu</button>
+      <button type="button" data-mod="meydan" hidden>Meydan</button>
+    </div>
+    <button type="button" class="simge" id="ses" aria-label="Ses">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9.5v5h3.5L12 18.5v-13L7.500 9.500Z"/><path class="acik" d="M15.500 9a4.200 4.200 0 0 1 0 6M18 6.500a7.800 7.800 0 0 1 0 11"/><path class="kapali" d="m16 9.500 5 5m0-5-5 5"/></svg>
+    </button>
+    <button type="button" class="simge" id="yardim" aria-label="Nasıl oynanır?">?</button>
+  </header>
+
+  <div class="skor">
+    <div class="puan" id="puan">0</div>
+    <div class="seri" id="seri" hidden></div>
+    <div class="hedef"><span id="hedefAd">En iyi</span><b id="hedefSayi">0</b></div>
+    <button type="button" class="simge" id="yenile" aria-label="Yeni oyun">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M19 12a7 7 0 1 1-2.100-5M19.500 3.500V8H15"/></svg>
+    </button>
+  </div>
+
+  <div class="tahta" id="tahta" role="group" aria-label="Tahta, 5 satır 5 sütun"></div>
+
+  <div class="istaka" id="istaka" role="group" aria-label="Elindeki taşlar"></div>
+</main>
+
+<div id="ucan" class="tas" hidden></div>
+<div id="bildirim" role="status"></div>
+<div id="duyuru" class="gizli" aria-live="polite"></div>
+
+<dialog id="anlat" aria-labelledby="anlatBaslik">
+  <div class="tabela" id="tabela" aria-hidden="true"></div>
+  <h2 id="anlatBaslik" class="gizli">Nasıl oynanır?</h2>
+  <p class="davet" id="davet" hidden></p>
+  <div id="ders">
+    <p class="ozet">Taşları tahtaya diz. Yan yana ya da alt alta 3 taş per olunca silinir.</p>
+    <div class="ornek"><div class="ornekTas" id="ornek1"></div><p><b>Aynı renk, sıralı sayı</b>Kendi içinde karışık dursa da olur.</p></div>
+    <div class="ornek"><div class="ornekTas" id="ornek2"></div><p><b>Aynı sayı, farklı renk</b>Hiçbir renk iki kez olmaz.</p></div>
+    <p class="not">Tahta dolunca oyun biter. Süre yok.</p>
+  </div>
+  <button type="button" class="ana" id="anlatTamam" autofocus>Başla</button>
+</dialog>
+
+<dialog id="son" aria-labelledby="sonBaslik">
+  <h2 id="sonBaslik"></h2>
+  <div class="sonPuan" id="sonPuan"></div>
+  <p class="sonNot" id="sonNot"></p>
+  <button type="button" class="ana" id="meydanOku">Meydan oku</button>
+  <div class="sira">
+    <button type="button" id="tekrar">Tekrar oyna</button>
+    <button type="button" id="serbeste">Serbest</button>
+    <button type="button" id="sonKapat">Kapat</button>
+  </div>
+  <input id="adres" readonly aria-label="Meydan okuma bağlantısı" hidden>
+</dialog>
+
+<dialog id="onay" aria-labelledby="onayBaslik">
+  <h2 id="onayBaslik">Baştan başlansın mı?</h2>
+  <p class="sonNot">Tahtadaki taşlar ve bu oyunun puanı silinir.</p>
+  <button type="button" class="ana" id="onayHayir" autofocus>Devam et</button>
+  <button type="button" id="onayEvet">Baştan başla</button>
+</dialog>
+
+<noscript>Bu oyun için JavaScript gerekli.</noscript>
+<script src="cekirdek.js"></script>
+<script src="tas.js"></script>
+<script src="oyun.js"></script>
+</body>
+</html>
